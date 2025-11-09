@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retro CRT • Notepad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Monoton&family=VT323&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg-gif: url("https://i.imgur.com/MGYvv8D.gif");
+      --glass: rgba(10,10,10,0.75);
+      --glass-border: rgba(255,255,255,0.15);
+      --neon1: #00ffbf;
+      --neon2: #00ff00;
+      --neon3: #00a2ff;
+      --red: #ff004d;
+      --text: #e8f6ff;
+      --accent: #7df9ff;
+      --scanline: rgba(255,255,255,0.06);
+      --glow: 0 0 10px #00ffbf, 0 0 25px #00ffbf, 0 0 45px #00a2ff;
+      --ring: 0 0 0 1px rgba(125,249,255,0.35), 0 0 18px rgba(0,175,255,0.35) inset;
+    }
+
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      padding:0;
+      overflow:hidden;
+    }
+    body{
+      background:#000;
+      color:var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    /* Background */
+    .bg{
+      position:fixed;
+      inset:0;
+      background: var(--bg-gif) center/cover no-repeat;
+      opacity:1;
+      z-index:0;
+    }
+    .bg::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(132deg,#000 0%, #00ff00 20%, #0000ff 40%, #e60073 60%, #ff0000 80%, #fff 100%);
+      mix-blend-mode: overlay;
+      opacity:0.08;
+      background-size:400% 400%;
+      animation: bgshift 18s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes bgshift{
+      0%{background-position:0% 50%}
+      50%{background-position:100% 50%}
+      100%{background-position:0% 50%}
+    }
+
+    /* CRT effects */
+    .crt{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background:
+        radial-gradient(120% 90% at 50% 10%, rgba(255,255,255,0.04), transparent 60%),
+        radial-gradient(120% 90% at 50% 100%, rgba(0,0,0,0.6), rgba(0,0,0,0.9) 70%);
+      box-shadow: inset 0 0 120px rgba(0,0,0,0.9);
+    }
+    .scanlines{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:2;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 2px,
+        rgba(255,255,255,0.03) 3px,
+        transparent 4px
+      );
+      mix-blend-mode: soft-light;
+    }
+
+    /* Stage areas */
+    .stage{
+      position:relative;
+      z-index:3;
+      height:100vh;
+      display:grid;
+      place-items:center;
+    }
+
+    /* Login card */
+    .login-wrap{
+      width:min(92vw, 920px);
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+    .card{
+      width:min(92vw, 520px);
+      padding:28px 28px 32px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.05);
+      transform: translateY(0);
+      opacity: 1;
+      backdrop-filter: blur(14px) saturate(125%);
+      -webkit-backdrop-filter: blur(14px) saturate(125%);
+    }
+
+    .title{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:18px;
+      text-transform: uppercase;
+      letter-spacing:2px;
+      font-weight:700;
+      color:#eaffff;
+      text-shadow: 0 0 10px rgba(0,255,234,.5), 0 0 26px rgba(0,162,255,.35);
+    }
+    .title::before{
+      content:"";
+      width:14px;
+      height:14px;
+      border-radius:50%;
+      box-shadow: var(--ring);
+      background: radial-gradient(circle at 30% 30%, #afffff, #004b6e);
+    }
+
+    .sub{
+      font-family: VT323, monospace;
+      color:#9ae4ff;
+      opacity:.9;
+      margin:-4px 0 18px;
+      font-size:18px;
+    }
+
+    form{
+      display:grid;
+      gap:14px;
+    }
+    label{
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:1px;
+      color:#bfefff;
+    }
+    input{
+      width:100%;
+      padding:14px 14px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.45);
+      color:var(--text);
+      outline:none;
+      box-shadow: inset 0 0 12px rgba(0,0,0,0.35), 0 0 0 rgba(0,255,234,0);
+      transition: box-shadow .25s ease, transform .06s ease;
+    }
+    input::placeholder{
+      color:#7dd1ff99;
+    }
+    input:hover{
+      box-shadow: inset 0 0 12px rgba(0,0,0,0.35), 0 0 20px rgba(0,200,255,0.25);
+    }
+    input:focus{
+      box-shadow: 0 0 0 2px rgba(0,200,255,0.45), 0 0 32px rgba(0,162,255,0.35);
+    }
+
+    .hint{
+      font-size:12px;
+      color:#9bb;
+      opacity:.75;
+      margin-top:-6px;
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-top:6px;
+    }
+    .btn{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      font-weight:700;
+      letter-spacing:.5px;
+      text-transform:uppercase;
+      padding:14px 18px;
+      border-radius:14px;
+      color:#001013;
+      background: #9df6ff;
+      box-shadow: 0 10px 25px rgba(0,200,255,0.25), inset 0 -12px 24px rgba(255,255,255,0.2);
+      transition: transform .08s ease, box-shadow .25s ease;
+    }
+    .btn:hover{
+      box-shadow: 0 14px 36px rgba(0,200,255,0.35), inset 0 -12px 24px rgba(255,255,255,0.25);
+    }
+    .btn:active{
+      transform: translateY(1px);
+    }
+
+    /* After login area */
+    #app{
+      position:fixed;
+      inset:0;
+      display:grid;
+      place-items:center;
+      opacity:0;
+      visibility:hidden;
+      z-index:4;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #app:target{
+      opacity:1;
+      visibility:visible;
+    }
+    /* hide login when in #app */
+    #app:target ~ .stage{
+      display:none;
+    }
+
+    .workspace{
+      width:min(96vw,1100px);
+      height:min(90vh, 700px);
+      display:flex;
+      flex-direction:column;
+      padding:0;
+      border-radius:22px;
+      border:1px solid var(--glass-border);
+      background: rgba(6,6,6,0.85);
+      box-shadow: 0 12px 40px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+    
+    .workspace-header {
+      padding:20px 24px 10px;
+      border-bottom:1px solid var(--glass-border);
+      background:rgba(0,0,0,0.3);
+    }
+    
+    .workspace h1{
+      font-family: Monoton, cursive;
+      text-transform:uppercase;
+      letter-spacing:2px;
+      font-size: clamp(22px,4.5vw,36px);
+      color:#eaffff;
+      text-align:center;
+      margin:0 0 10px;
+      text-shadow: 0 0 10px var(--neon1), 0 0 20px var(--neon1), 0 0 40px var(--neon3);
+    }
+    
+    .workspace-controls {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-top:10px;
+    }
+    
+    .workspace-controls .btn {
+      padding:8px 16px;
+      font-size:14px;
+    }
+    
+    .notepad-container {
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      padding:20px;
+      overflow:hidden;
+    }
+    
+    .notepad-title {
+      font-family: VT323, monospace;
+      font-size:24px;
+      color:#a5f0ff;
+      margin:0 0 15px;
+      text-shadow: 0 0 8px #21d7ff;
+    }
+    
+    .notepad {
+      flex:1;
+      width:100%;
+      background:rgba(0,0,0,0.5);
+      border:1px solid rgba(255,255,255,0.1);
+      border-radius:12px;
+      padding:20px;
+      color:var(--text);
+      font-family: 'Courier New', monospace;
+      font-size:16px;
+      line-height:1.5;
+      resize:none;
+      outline:none;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+      transition:border-color 0.3s ease;
+    }
+    
+    .notepad:focus {
+      border-color:var(--neon1);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 0 15px rgba(0,255,191,0.3);
+    }
+    
+    .status-bar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:10px 15px;
+      background:rgba(0,0,0,0.4);
+      border-top:1px solid var(--glass-border);
+      font-family: VT323, monospace;
+      font-size:16px;
+      color:#9ae4ff;
+    }
+    
+    .status-saved {
+      color:#00ff88;
+      text-shadow:0 0 8px #00ff88;
+    }
+    
+    .status-unsaved {
+      color:#ff6666;
+      text-shadow:0 0 8px #ff6666;
+    }
+
+    /* Footer */
+    .foot{
+      font-family: VT323, monospace;
+      position:fixed;
+      left:12px;
+      bottom:8px;
+      color:#9ae4ff80;
+      font-size:16px;
+      z-index:5;
+    }
+    
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="crt" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Workspace section (shown after login) -->
+  <section id="app" aria-label="Workspace">
+    <div class="workspace">
+      <div class="workspace-header">
+        <h1>Retro Notepad</h1>
+        <div class="workspace-controls">
+          <div>
+            <button class="btn" id="newNoteBtn">New Note</button>
+            <button class="btn" id="saveNoteBtn" style="background:#9dffb3">Save</button>
+          </div>
+          <button class="btn" id="logoutBtn" style="background:#ff9d9d">Logout</button>
+        </div>
+      </div>
+      
+      <div class="notepad-container">
+        <div class="notepad-title">Your Notes</div>
+        <textarea class="notepad" id="notepad" placeholder="Start typing your notes here..."></textarea>
+      </div>
+      
+      <div class="status-bar">
+        <div id="charCount">Characters: 0</div>
+        <div id="saveStatus" class="status-saved">All changes saved</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Login section (shown initially) -->
+  <main class="stage">
+    <div class="login-wrap">
+      <section class="card" aria-label="Login">
+        <div class="title">Access Terminal</div>
+        <div class="sub">CRT secured interface • glass mode • dark 3D</div>
+
+        <!-- Simple form that navigates to #app on submit -->
+        <form id="loginForm">
+          <div>
+            <label for="user">Username</label>
+            <input id="user" name="user" type="text" placeholder="enter username" autocomplete="off" />
+            <div class="hint">(optional)</div>
+          </div>
+          <div>
+            <label for="pass">Password</label>
+            <input id="pass" name="pass" type="password" placeholder="••••••••••" autocomplete="off" />
+            <div class="hint">Enter any password to continue</div>
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Login</button>
+            <span class="hint">Hover for glow • 2000s glass vibes</span>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div class="foot">CRT overlay · scanlines · glow</div>
+  
+  <script>
+    // Notepad functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      const notepad = document.getElementById('notepad');
+      const charCount = document.getElementById('charCount');
+      const saveStatus = document.getElementById('saveStatus');
+      const saveNoteBtn = document.getElementById('saveNoteBtn');
+      const newNoteBtn = document.getElementById('newNoteBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      
+      let autoSaveTimeout;
+      let hasUnsavedChanges = false;
+      
+      // Load saved notes from localStorage
+      function loadNotes() {
+        const savedNotes = localStorage.getItem('retroNotepad');
+        if (savedNotes) {
+          notepad.value = savedNotes;
+          updateCharCount();
+          showSavedStatus();
+        }
+      }
+      
+      // Save notes to localStorage
+      function saveNotes() {
+        localStorage.setItem('retroNotepad', notepad.value);
+        showSavedStatus();
+        hasUnsavedChanges = false;
+      }
+      
+      // Update character count
+      function updateCharCount() {
+        const count = notepad.value.length;
+        charCount.textContent = `Characters: ${count}`;
+      }
+      
+      // Show saved status
+      function showSavedStatus() {
+        saveStatus.textContent = 'All changes saved';
+        saveStatus.className = 'status-saved';
+      }
+      
+      // Show unsaved status
+      function showUnsavedStatus() {
+        saveStatus.textContent = 'Unsaved changes';
+        saveStatus.className = 'status-unsaved';
+        hasUnsavedChanges = true;
+      }
+      
+      // Auto-save after user stops typing
+      function scheduleAutoSave() {
+        clearTimeout(autoSaveTimeout);
+        autoSaveTimeout = setTimeout(saveNotes, 2000);
+      }
+      
+      // Event listeners for notepad
+      notepad.addEventListener('input', function() {
+        updateCharCount();
+        showUnsavedStatus();
+        scheduleAutoSave();
+      });
+      
+      // Manual save button
+      saveNoteBtn.addEventListener('click', saveNotes);
+      
+      // New note button
+      newNoteBtn.addEventListener('click', function() {
+        if (hasUnsavedChanges) {
+          if (confirm('You have unsaved changes. Create a new note anyway?')) {
+            notepad.value = '';
+            updateCharCount();
+            saveNotes();
+          }
+        } else {
+          notepad.value = '';
+          updateCharCount();
+          saveNotes();
+        }
+      });
+      
+      // Logout button
+      logoutBtn.addEventListener('click', function() {
+        if (hasUnsavedChanges) {
+          if (confirm('You have unsaved changes. Logout anyway?')) {
+            window.location.hash = '';
+            location.reload();
+          }
+        } else {
+          window.location.hash = '';
+          location.reload();
+        }
+      });
+      
+      // Initialize
+      loadNotes();
+      
+      // Check if we're already on the workspace page
+      if (window.location.hash === '#app') {
+        document.getElementById('app').style.opacity = '1';
+        document.getElementById('app').style.visibility = 'visible';
+        document.querySelector('.stage').style.display = 'none';
+      }
+    });
+
+    // Simple login functionality
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const password = document.getElementById('pass').value;
+      
+      if (!password) {
+        alert('Please enter a password to continue.');
+        return;
+      }
+      
+      // Navigate to the workspace
+      window.location.hash = 'app';
+      
+      // Update UI to show workspace
+      document.getElementById('app').style.opacity = '1';
+      document.getElementById('app').style.visibility = 'visible';
+      document.querySelector('.stage').style.display = 'none';
+    });
+  </script>
+</body>
+</html>
